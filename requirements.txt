@@ -1,0 +1,20 @@
+# Telegram
+python-telegram-bot>=21.0,<22
+
+# Agent graph + LLM
+langgraph>=0.2,<0.3
+langchain-core>=0.3,<0.4
+langchain-openai>=0.2,<0.4
+langchain-ollama>=0.2,<0.4
+langchain-google-genai>=2.0,<3
+
+python-dotenv>=1.0,<2
+
+# Windows UI (Windows local only; includes pywin32 dependency)
+pywinauto>=0.6.8,<0.7
+
+# Screenshots
+mss>=9.0,<11
+
+# Match windows by process name (Cursor / Electron)
+psutil>=5.9,<8
