@@ -5,10 +5,10 @@ text Telegram Bot text(text UI / LLM).
 from __future__ import annotations
 
 import re
-from typing import FrozenSet
+from typing import FrozenSet, Optional
 
 
-def parse_user_id_allowlist(raw: str | None) -> FrozenSet[int] | None:
+def parse_user_id_allowlist(raw: Optional[str]) -> Optional[FrozenSet[int]]:
     """
     text TELEGRAM_ALLOWED_USER_IDS.
     text None text;text frozenset text Telegram user_id.
@@ -32,7 +32,7 @@ def parse_user_id_allowlist(raw: str | None) -> FrozenSet[int] | None:
     return frozenset(out) if out else None
 
 
-def user_is_allowed(user_id: int | None, allowed: FrozenSet[int] | None) -> bool:
+def user_is_allowed(user_id: Optional[int], allowed: Optional[FrozenSet[int]]) -> bool:
     """allowed text None text;text allowed text user_id text."""
     if allowed is None:
         return True

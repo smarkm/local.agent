@@ -1,5 +1,5 @@
 """
-LangGraph:text → text LLM;UI text pywinauto text.
+LangGraph: Telegram text → LLM chat or local UI automation (Windows / macOS).
 """
 
 from __future__ import annotations
@@ -41,8 +41,12 @@ def build_agent_graph(
     cursor_process_name: str = "Cursor.exe",
     cursor_agent_hotkey: str = "^l",
     cursor_agent_after_open_keys: str = "",
+    cursor_agent_before_type_keys: str = "",
     cursor_agent_panel_delay: float = 0.45,
     cursor_agent_send_enter: bool = True,
+    cursor_agent_submit_keys: str = "{ENTER}",
+    cursor_agent_after_type_delay: float = 0.22,
+    cursor_agent_clipboard_paste: bool = False,
 ):
     def classify(state: AgentState) -> AgentState:
         text = (state.get("text") or "").strip()
@@ -100,14 +104,18 @@ def build_agent_graph(
             cursor_process_name,
             cursor_agent_hotkey,
             cursor_agent_after_open_keys,
+            cursor_agent_before_type_keys,
             cursor_agent_panel_delay,
             send_enter_after_instruction=cursor_agent_send_enter,
+            submit_keys=cursor_agent_submit_keys,
+            after_type_delay=cursor_agent_after_type_delay,
+            clipboard_paste=cursor_agent_clipboard_paste,
         )
         if dispatched is not None:
             body, media_paths = dispatched
             logger.info("ui_run: text Cursor text(text LLM text)")
             return {**state, "reply_text": body, "media_paths": media_paths}
-        logger.info("ui_run: text Cursor text,text LLM text pywinauto text")
+        logger.info("ui_run: no direct Cursor dispatch; planning UI steps for this platform")
         try:
             steps, summary = plan_ui_steps(chat_model, text)
             header = f"[UI] {summary}\n" if summary else "[UI]\n"

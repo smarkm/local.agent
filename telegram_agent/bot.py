@@ -7,6 +7,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import sys
+from typing import Optional
 
 from telegram import InputFile, Update
 from telegram.error import NetworkError
@@ -34,7 +36,7 @@ TELEGRAM_CAPTION_MAX = 1024
 
 async def _send_message_resilient(chat, text: str) -> None:
     delay = _SEND_BACKOFF_SEC
-    last: NetworkError | None = None
+    last: Optional[NetworkError] = None
     for attempt in range(_SEND_RETRIES):
         try:
             await chat.send_message(text)
@@ -54,9 +56,9 @@ async def _send_message_resilient(chat, text: str) -> None:
     raise last
 
 
-async def _send_photo_resilient(chat, path: str, caption: str | None = None) -> None:
+async def _send_photo_resilient(chat, path: str, caption: Optional[str] = None) -> None:
     delay = _SEND_BACKOFF_SEC
-    last: NetworkError | None = None
+    last: Optional[NetworkError] = None
     for attempt in range(_SEND_RETRIES):
         try:
             with open(path, "rb") as f:
@@ -92,11 +94,17 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             update.effective_chat.id,
         )
         return
+    _ui_hint = (
+        "macOS uses Quartz + pynput for UI (Cursor hotkeys: in .env, ^ maps to Command+key; grant Accessibility to Terminal/Python)."
+        if sys.platform == "darwin"
+        else "Windows UI uses pywinauto."
+    )
     await _send_message_resilient(
         update.effective_chat,
-        "Local agent: general chat uses LLM; Windows UI actions use pywinauto. "
-        "If you send messages like \"ask cursor\" or \"cursor ...\", the instruction is forwarded "
-        "to local Cursor (Ctrl+L opens Chat by default; see .env).",
+        "Local agent: general chat uses LLM; local desktop control uses your OS automation backend. "
+        f"{_ui_hint} "
+        'If you send messages like "ask cursor" or "cursor ...", the instruction is forwarded '
+        "to local Cursor (default hotkey ^l opens Chat; see .env).",
     )
 
 
@@ -196,8 +204,12 @@ def main() -> None:
             cursor_process_name=settings.cursor_process_name,
             cursor_agent_hotkey=settings.cursor_agent_hotkey,
             cursor_agent_after_open_keys=settings.cursor_agent_after_open_keys,
+            cursor_agent_before_type_keys=settings.cursor_agent_before_type_keys,
             cursor_agent_panel_delay=settings.cursor_agent_panel_delay,
             cursor_agent_send_enter=settings.cursor_agent_send_enter,
+            cursor_agent_submit_keys=settings.cursor_agent_submit_keys,
+            cursor_agent_after_type_delay=settings.cursor_agent_after_type_delay,
+            cursor_agent_clipboard_paste=settings.cursor_agent_clipboard_paste,
         )
         logger.info(
             "LLM text: provider=%s",

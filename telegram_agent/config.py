@@ -1,6 +1,7 @@
 import os
+import sys
 from dataclasses import dataclass
-from typing import FrozenSet, Literal
+from typing import FrozenSet, Literal, Optional
 
 from dotenv import load_dotenv
 
@@ -11,7 +12,7 @@ load_dotenv()
 LLMProvider = Literal["ollama", "deepseek", "gemini", "qwen"]
 
 
-def _env(name: str, default: str | None = None) -> str | None:
+def _env(name: str, default: Optional[str] = None) -> Optional[str]:
     v = os.getenv(name)
     if v is None:
         return default
@@ -21,9 +22,9 @@ def _env(name: str, default: str | None = None) -> str | None:
 @dataclass(frozen=True)
 class Settings:
     telegram_bot_token: str
-    telegram_proxy: str | None
+    telegram_proxy: Optional[str]
     # text None text:text Telegram user_id text bot(text from_user.id)
-    telegram_allowed_user_ids: FrozenSet[int] | None
+    telegram_allowed_user_ids: Optional[FrozenSet[int]]
     # text(text LLM / text UI text)
     telegram_max_message_chars: int
 
@@ -34,14 +35,14 @@ class Settings:
     ollama_base_url: str
     ollama_model: str
 
-    deepseek_api_key: str | None
+    deepseek_api_key: Optional[str]
     deepseek_base_url: str
     deepseek_model: str
 
-    gemini_api_key: str | None
+    gemini_api_key: Optional[str]
     gemini_model: str
 
-    qwen_api_key: str | None
+    qwen_api_key: Optional[str]
     qwen_base_url: str
     qwen_model: str
 
@@ -52,9 +53,17 @@ class Settings:
     cursor_process_name: str
     cursor_agent_hotkey: str
     cursor_agent_after_open_keys: str
+    # Keys sent immediately before typing the Telegram instruction (optional; e.g. clear composer)
+    cursor_agent_before_type_keys: str
     cursor_agent_panel_delay: float
     # text Cursor textinput boxtext Enter text(text)
     cursor_agent_send_enter: bool
+    # pywinauto / darwin key seq after instruction (e.g. {ENTER}, ^{RETURN} on macOS for ⌘↩)
+    cursor_agent_submit_keys: str
+    # Seconds to wait after typing/paste before submit (helps Electron / webview inputs)
+    cursor_agent_after_type_delay: float
+    # macOS: put instruction on clipboard and Cmd+V (Electron chat often ignores pynput.type)
+    cursor_agent_clipboard_paste: bool
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -139,10 +148,12 @@ class Settings:
         if ui_backend not in ("uia", "win32"):
             raise RuntimeError(f"UI_BACKEND text uia text win32,text: {ui_backend!r}")
 
-        cursor_proc = _env("CURSOR_PROCESS_NAME", "Cursor.exe") or "Cursor.exe"
+        _default_cursor = "Cursor" if sys.platform == "darwin" else "Cursor.exe"
+        cursor_proc = _env("CURSOR_PROCESS_NAME", _default_cursor) or _default_cursor
         # Ctrl+K text Cursor text,text;Ctrl+L text Chat
         cursor_hotkey = _env("CURSOR_AGENT_HOTKEY", "^l") or "^l"
         cursor_after = _env("CURSOR_AGENT_AFTER_OPEN_KEYS", "") or ""
+        cursor_before_type = _env("CURSOR_AGENT_BEFORE_TYPE_KEYS", "") or ""
         delay_s = _env("CURSOR_AGENT_PANEL_DELAY", "0.45") or "0.45"
         try:
             cursor_delay = float(delay_s)
@@ -151,6 +162,16 @@ class Settings:
 
         send_enter_s = (_env("CURSOR_AGENT_SEND_ENTER", "1") or "1").strip().lower()
         cursor_send_enter = send_enter_s not in ("0", "false", "no", "off", "n")
+        _default_submit = "^{RETURN}" if sys.platform == "darwin" else "{ENTER}"
+        submit_keys = _env("CURSOR_AGENT_SUBMIT_KEYS", _default_submit) or _default_submit
+        delay_after_s = _env("CURSOR_AGENT_AFTER_TYPE_DELAY", "0.22") or "0.22"
+        try:
+            after_type_delay = float(delay_after_s)
+        except ValueError as e:
+            raise RuntimeError("CURSOR_AGENT_AFTER_TYPE_DELAY must be a number (seconds)") from e
+
+        clip_s = (_env("CURSOR_AGENT_CLIPBOARD_PASTE", "1" if sys.platform == "darwin" else "0") or "0").strip().lower()
+        cursor_clipboard = clip_s not in ("0", "false", "no", "off", "n")
 
         return cls(
             telegram_bot_token=token,
@@ -174,6 +195,10 @@ class Settings:
             cursor_process_name=cursor_proc,
             cursor_agent_hotkey=cursor_hotkey,
             cursor_agent_after_open_keys=cursor_after,
+            cursor_agent_before_type_keys=cursor_before_type,
             cursor_agent_panel_delay=cursor_delay,
             cursor_agent_send_enter=cursor_send_enter,
+            cursor_agent_submit_keys=submit_keys,
+            cursor_agent_after_type_delay=after_type_delay,
+            cursor_agent_clipboard_paste=cursor_clipboard,
         )

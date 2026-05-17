@@ -10,8 +10,17 @@ langchain-google-genai>=2.0,<3
 
 python-dotenv>=1.0,<2
 
-# Windows UI (Windows local only; includes pywin32 dependency)
-pywinauto>=0.6.8,<0.7
+# Windows UI (pywin32 + pywinauto)
+pywinauto>=0.6.8,<0.7; sys_platform == "win32"
+
+# macOS UI (Quartz window list + screencapture; pynput for typing)
+# Pin the whole PyObjC stack so pip does not upgrade to tarballs that fail on Apple Clang.
+pyobjc-core==10.3.2; sys_platform == "darwin"
+pyobjc-framework-Cocoa==10.3.2; sys_platform == "darwin"
+pyobjc-framework-Quartz==10.3.2; sys_platform == "darwin"
+pyobjc-framework-CoreText==10.3.2; sys_platform == "darwin"
+pyobjc-framework-ApplicationServices==10.3.2; sys_platform == "darwin"
+pynput>=1.7.7,<2; sys_platform == "darwin"
 
 # Screenshots
 mss>=9.0,<11

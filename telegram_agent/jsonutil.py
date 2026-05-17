@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Optional
 
 
-def parse_json_object(text: str) -> dict | None:
+def parse_json_object(text: str) -> Optional[dict]:
     text = (text or "").strip()
     if not text:
         return None
